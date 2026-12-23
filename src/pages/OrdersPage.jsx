@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Minus, Plus, Trash2, Car, Home, Building2, CheckCircle2, RotateCcw, ShoppingBag, MessageSquare } from 'lucide-react';
+import { Minus, Plus, Trash2, Car, Home, Building2, CheckCircle2, RotateCcw, ShoppingBag, MessageSquare, Phone, Mail, Send, Inbox, ChefHat } from 'lucide-react';
 import { BRAND } from '../data/menuData';
 
 export default function OrdersPage({
@@ -13,6 +13,7 @@ export default function OrdersPage({
   setStationNumber,
   orders,
   onPlaceOrder,
+  onMessageStore,
   onReorder,
   onNavigate,
 }) {
@@ -21,11 +22,30 @@ export default function OrdersPage({
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [pickupWindow, setPickupWindow] = useState('ASAP (8–12 min)');
-  const [receiptId, setReceiptId] = useState(null);
+  const [storeMsg, setStoreMsg] = useState('');
+  const [storeMsgNotice, setStoreMsgNotice] = useState('');
   const [error, setError] = useState('');
   const [view, setView] = useState('cart');
 
-  const liveReceipt = receiptId ? orders.find((o) => o.id === receiptId) || null : null;
+  // Every order stays pinned here until it has gone through all 3 steps (Received → Making Order → Finished)
+  const activeOrders = orders.filter((o) => (o.status || 'Received') !== 'Finished');
+  const pastOrders = orders.filter((o) => (o.status || 'Received') === 'Finished');
+  const primaryActiveOrder = activeOrders[0] || orders[0] || null;
+
+  const STATUS_STEPS = [
+    { id: 'Received', label: 'Received', icon: Inbox },
+    { id: 'Making Order', label: 'Making Order', icon: ChefHat },
+    { id: 'Finished', label: 'Finished', icon: CheckCircle2 },
+  ];
+
+  const handleSendToStore = (text) => {
+    const clean = (text ?? storeMsg).trim();
+    if (!clean || !primaryActiveOrder) return;
+    onMessageStore?.(primaryActiveOrder.id, clean);
+    setStoreMsg('');
+    setStoreMsgNotice('Sent to Salad Square store!');
+    setTimeout(() => setStoreMsgNotice(''), 2400);
+  };
 
   const isBusiness = fulfillment === 'business';
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
@@ -58,7 +78,7 @@ export default function OrdersPage({
       return;
     }
     setError('');
-    const newOrder = onPlaceOrder({
+    onPlaceOrder({
       items: cart,
       fulfillment,
       stationNumber: isBusiness ? stationNumber.trim().toUpperCase() : '',
@@ -72,7 +92,6 @@ export default function OrdersPage({
       total,
       pointsEarned: pointsToEarn,
     });
-    setReceiptId(newOrder.id);
   };
 
   return (
@@ -93,61 +112,77 @@ export default function OrdersPage({
             onClick={() => setView('history')}
             className={`px-3 py-1 rounded-full ${view === 'history' ? 'bg-[#1B5E3A] text-white' : 'text-[#1B5E3A]'}`}
           >
-            Past ({orders.length})
+            Past ({pastOrders.length})
           </button>
         </div>
       </div>
 
-      {/* Live Delivery-App-Style Order Tracker */}
-      {liveReceipt && (
-        <div className="bg-[#1B5E3A] text-white rounded-3xl p-4 space-y-3 shadow-md">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-extrabold text-sm">
-              <CheckCircle2 className="w-5 h-5 text-[#DCE8D6]" /> Order #{liveReceipt.id}
-            </div>
-            <span className="text-[10px] font-extrabold bg-[#DCE8D6] text-[#14472C] px-2.5 py-0.5 rounded-full">
-              {liveReceipt.status || 'Received'}
+      {/* Persistent Active Orders Tracker — stays visible until Finished */}
+      {activeOrders.length > 0 && (
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#1B5E3A]">
+              Active Order Status ({activeOrders.length})
+            </h2>
+            <span className="text-[10px] font-bold text-[#1B5E3A] bg-[#DCE8D6] px-2 py-0.5 rounded-full">
+              Live Updates
             </span>
           </div>
-
-          {/* 3-Step Live Progress Bar */}
-          <div className="grid grid-cols-3 gap-1.5 text-[10px] font-bold">
-            {['Received', 'Making Order', 'Finished'].map((step, idx) => {
-              const curIdx = ['Received', 'Making Order', 'Finished'].indexOf(liveReceipt.status || 'Received');
-              const done = idx <= (curIdx === -1 ? 0 : curIdx);
-              return (
-                <div key={step} className="space-y-1 text-center">
-                  <div className={`h-1.5 rounded-full transition-all ${done ? 'bg-[#DCE8D6]' : 'bg-white/20'}`} />
-                  <div className={done ? 'text-white' : 'text-white/55'}>{step}</div>
+          {activeOrders.map((ord) => {
+            const curIdx = STATUS_STEPS.findIndex((s) => s.id === (ord.status || 'Received'));
+            const activeIdx = curIdx === -1 ? 0 : curIdx;
+            return (
+              <div key={ord.id} className="bg-[#1B5E3A] text-white rounded-3xl p-4 space-y-3 shadow-md">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="font-extrabold text-sm">Order #{ord.id}</div>
+                  <span className="text-[10px] font-extrabold bg-[#DCE8D6] text-[#14472C] px-2.5 py-0.5 rounded-full">
+                    {ord.status || 'Received'}
+                  </span>
                 </div>
-              );
-            })}
-          </div>
 
-          <p className="text-xs text-[#E6F1E2]">
-            {liveReceipt.fulfillment === 'business'
-              ? `Delivering to Salad Station ${liveReceipt.stationNumber} (15% Business Discount applied!)`
-              : liveReceipt.fulfillment === 'home'
-              ? `Delivering to ${liveReceipt.address}`
-              : `Drive-Thru Pickup · ${liveReceipt.pickupWindow}`}
-          </p>
+                {/* 3-Step Live Progress Tracker */}
+                <div className="grid grid-cols-3 gap-2">
+                  {STATUS_STEPS.map((step, idx) => {
+                    const StepIcon = step.icon;
+                    const done = idx <= activeIdx;
+                    return (
+                      <div key={step.id} className="space-y-1 text-center">
+                        <div className={`h-1.5 rounded-full transition-all ${done ? 'bg-[#DCE8D6]' : 'bg-white/20'}`} />
+                        <div className={`flex flex-col items-center gap-0.5 text-[10px] font-bold ${done ? 'text-white' : 'text-white/50'}`}>
+                          <StepIcon className="w-3.5 h-3.5" />
+                          <span>{step.label}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
 
-          {(liveReceipt.messages || []).length > 0 && (
-            <div className="bg-white/15 rounded-2xl p-2.5 space-y-1.5">
-              <div className="text-[10px] font-bold text-[#DCE8D6] flex items-center gap-1">
-                <MessageSquare className="w-3 h-3" /> Messages from Salad Square
+                <p className="text-[11px] text-[#E6F1E2]">
+                  {ord.fulfillment === 'business'
+                    ? `Delivering to Salad Station ${ord.stationNumber} (15% Business Discount applied)`
+                    : ord.fulfillment === 'home'
+                    ? `Delivering to ${ord.address}`
+                    : `Drive-Thru Pickup · ${ord.pickupWindow}`}
+                  {' · '}<strong>${ord.total.toFixed(2)}</strong>
+                </p>
+
+                {(ord.messages || []).length > 0 && (
+                  <div className="bg-white/15 rounded-2xl p-2.5 space-y-1">
+                    <div className="text-[10px] font-bold text-[#DCE8D6] flex items-center gap-1">
+                      <MessageSquare className="w-3 h-3" /> Updates &amp; Messages
+                    </div>
+                    {ord.messages.map((m, i) => (
+                      <div key={i} className="text-[11px] font-semibold text-white">
+                        <span className="opacity-75">{m.sender === 'customer' ? 'You: ' : 'Store: '}</span>
+                        {m.text}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-              {liveReceipt.messages.map((m, i) => (
-                <div key={i} className="text-xs font-semibold text-white">• {m.text}</div>
-              ))}
-            </div>
-          )}
-
-          <div className="flex items-center justify-between text-[11px] font-bold text-[#DCE8D6]">
-            <span>+{liveReceipt.pointsEarned} pts · Total ${liveReceipt.total.toFixed(2)}</span>
-            <button onClick={() => setReceiptId(null)} className="underline">Dismiss</button>
-          </div>
-        </div>
+            );
+          })}
+        </section>
       )}
 
       {view === 'cart' ? (
@@ -342,18 +377,18 @@ export default function OrdersPage({
       ) : (
         /* Order History */
         <div className="space-y-2.5">
-          {orders.length === 0 ? (
+          {pastOrders.length === 0 ? (
             <div className="bg-white rounded-2xl p-6 border border-[#E5DFD2] text-center text-xs text-[#55665B]">
-              No past orders yet. Place your first order to see it here!
+              Completed orders move here once they reach <strong>Finished</strong>.
             </div>
           ) : (
-            orders.map((ord) => (
+            pastOrders.map((ord) => (
               <div key={ord.id} className="bg-white rounded-2xl p-3.5 border border-[#E5DFD2] space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-extrabold text-[#1E2B22]">Order #{ord.id}</span>
                   <div className="flex items-center gap-1.5">
                     <span className="text-[10px] font-bold text-white bg-[#1B5E3A] px-2 py-0.5 rounded-full">
-                      {ord.status || 'Received'}
+                      {ord.status || 'Finished'}
                     </span>
                     <span className="text-[10px] font-bold text-[#1B5E3A] bg-[#DCE8D6] px-2 py-0.5 rounded-full">
                       {ord.fulfillment === 'business'
@@ -389,6 +424,70 @@ export default function OrdersPage({
           )}
         </div>
       )}
+
+      {/* Contact the Store Section */}
+      <section className="bg-white rounded-2xl p-3.5 border border-[#E5DFD2] space-y-2.5">
+        <div className="text-xs font-extrabold text-[#1E2B22] flex items-center gap-1.5">
+          <MessageSquare className="w-4 h-4 text-[#1B5E3A]" /> Need Help? Contact the Store
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          <a
+            href="tel:5550147252"
+            className="py-2 rounded-xl bg-[#F7F3E9] border border-[#1B5E3A]/20 text-[11px] font-bold text-[#1B5E3A] flex items-center justify-center gap-1 hover:bg-[#DCE8D6]"
+          >
+            <Phone className="w-3.5 h-3.5" /> Call
+          </a>
+          <a
+            href="sms:5550147252"
+            className="py-2 rounded-xl bg-[#F7F3E9] border border-[#1B5E3A]/20 text-[11px] font-bold text-[#1B5E3A] flex items-center justify-center gap-1 hover:bg-[#DCE8D6]"
+          >
+            <MessageSquare className="w-3.5 h-3.5" /> Text
+          </a>
+          <a
+            href="mailto:hello@saladsquare.com?subject=Salad%20Square%20Order%20Question"
+            className="py-2 rounded-xl bg-[#F7F3E9] border border-[#1B5E3A]/20 text-[11px] font-bold text-[#1B5E3A] flex items-center justify-center gap-1 hover:bg-[#DCE8D6]"
+          >
+            <Mail className="w-3.5 h-3.5" /> Email
+          </a>
+        </div>
+        {primaryActiveOrder && (
+          <div className="space-y-2 pt-1">
+            <div className="flex flex-wrap gap-1.5">
+              {['Can I get dressing on the side?', "I'm at the drive-thru window!", 'Quick status check please!'].map((q) => (
+                <button
+                  key={q}
+                  onClick={() => handleSendToStore(q)}
+                  className="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-[#EFEAD9] text-[#1B5E3A] hover:bg-[#DCE8D6] transition"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSendToStore();
+              }}
+              className="flex gap-2"
+            >
+              <input
+                type="text"
+                value={storeMsg}
+                onChange={(e) => setStoreMsg(e.target.value)}
+                placeholder={`Message store about #${primaryActiveOrder.id}…`}
+                className="flex-1 bg-[#F7F3E9] border border-[#DFD8C5] rounded-xl px-3 py-2 text-[11px] focus:outline-none focus:ring-2 focus:ring-[#1B5E3A]"
+              />
+              <button
+                type="submit"
+                className="px-3 py-2 rounded-xl bg-[#1B5E3A] text-white text-[11px] font-bold flex items-center gap-1"
+              >
+                <Send className="w-3.5 h-3.5" /> Send
+              </button>
+            </form>
+            {storeMsgNotice && <div className="text-[11px] font-bold text-[#1B5E3A]">{storeMsgNotice}</div>}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

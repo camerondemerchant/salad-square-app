@@ -15,6 +15,25 @@ export async function sendOrderToStore(order) {
   }
 }
 
+export async function sendCustomerMessage(orderId, customerName, message) {
+  try {
+    await fetch(`https://ntfy.sh/${SYNC_CHANNEL}-orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({
+        type: 'CUSTOMER_MESSAGE',
+        orderId,
+        customerName,
+        message,
+        sentAt: new Date().toISOString(),
+      }),
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function subscribeStoreUpdates(onUpdate) {
   if (typeof EventSource === 'undefined') return () => {};
   const es = new EventSource(`https://ntfy.sh/${SYNC_CHANNEL}-updates/sse?since=12h`);

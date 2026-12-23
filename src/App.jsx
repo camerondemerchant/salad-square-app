@@ -7,7 +7,7 @@ import MenuPage from './pages/MenuPage';
 import ScanQrPage from './pages/ScanQrPage';
 import OrdersPage from './pages/OrdersPage';
 import RewardsPage from './pages/RewardsPage';
-import { sendOrderToStore, subscribeStoreUpdates } from './utils/orderSync';
+import { sendOrderToStore, sendCustomerMessage, subscribeStoreUpdates } from './utils/orderSync';
 
 const STORAGE_KEY = 'salad_square_state_v1';
 
@@ -61,7 +61,7 @@ export default function App() {
             if (exists) return ord;
             return {
               ...ord,
-              messages: [...(ord.messages || []), { text: payload.message, sentAt: payload.sentAt }],
+              messages: [...(ord.messages || []), { sender: 'store', text: payload.message, sentAt: payload.sentAt }],
             };
           }
           return ord;
@@ -142,6 +142,19 @@ export default function App() {
     return code;
   };
 
+  const messageStore = (orderId, text) => {
+    const sentAt = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      orders: prev.orders.map((ord) =>
+        ord.id === orderId
+          ? { ...ord, messages: [...(ord.messages || []), { sender: 'customer', text, sentAt }] }
+          : ord
+      ),
+    }));
+    sendCustomerMessage(orderId, state.userName || 'Customer', text);
+  };
+
   const cartCount = state.cart.reduce((s, i) => s + i.qty, 0);
 
   return (
@@ -182,6 +195,7 @@ export default function App() {
               setStationNumber={(stationNumber) => update({ stationNumber })}
               orders={state.orders}
               onPlaceOrder={placeOrder}
+              onMessageStore={messageStore}
               onReorder={reorder}
               onNavigate={setActiveTab}
             />
