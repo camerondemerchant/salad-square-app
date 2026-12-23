@@ -1,5 +1,5 @@
-const CACHE_NAME = 'salad-square-v4';
-const ASSETS = ['./', './index.html', './logo.png', './manifest.webmanifest'];
+const CACHE_NAME = 'salad-square-v5';
+const ASSETS = ['./', './index.html', './logo.png', './icon-192.png', './icon-512.png', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
