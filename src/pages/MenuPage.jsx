@@ -10,7 +10,6 @@ import {
   PRESET_SALADS,
   DRINKS,
   KIDS_MENU,
-  BRAND,
 } from '../data/menuData';
 import SquareBowlVisual from '../components/SquareBowlVisual';
 
@@ -22,7 +21,7 @@ const MENU_TABS = [
   { id: 'kids', label: 'Kids Menu' },
 ];
 
-export default function MenuPage({ orderMode, onAddToCart }) {
+export default function MenuPage({ onAddToCart }) {
   const [tab, setTab] = useState('presets');
   const [justAdded, setJustAdded] = useState(null);
 
@@ -36,8 +35,6 @@ export default function MenuPage({ orderMode, onAddToCart }) {
 
   // Flavor selection for Drinks & Kids
   const [flavorMap, setFlavorMap] = useState({});
-
-  const discountFactor = orderMode === 'business' ? 1 - BRAND.businessDiscountRate : 1;
 
   const toggleItem = (list, setList, id) => {
     setList(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
@@ -110,11 +107,6 @@ export default function MenuPage({ orderMode, onAddToCart }) {
           <h1 className="text-xl font-extrabold text-[#1E2B22]">Interactive Menu</h1>
           <p className="text-xs text-[#55665B]">Served fresh in our signature square bowls</p>
         </div>
-        {orderMode === 'business' && (
-          <span className="text-[10px] font-extrabold bg-[#DCE8D6] text-[#14472C] px-2.5 py-1 rounded-full">
-            20% Biz Off
-          </span>
-        )}
       </div>
 
       {/* Category Pills */}
@@ -154,7 +146,7 @@ export default function MenuPage({ orderMode, onAddToCart }) {
                       <h3 className="text-sm font-extrabold text-[#1E2B22] leading-tight">{salad.name}</h3>
                     </div>
                     <span className="text-xs font-extrabold text-[#1B5E3A] tabular-nums">
-                      ${(salad.price * discountFactor).toFixed(2)}
+                      ${salad.price.toFixed(2)}
                     </span>
                   </div>
                   <p className="text-[11px] text-[#55665B] leading-snug line-clamp-2">{salad.ingredients}</p>
@@ -194,7 +186,7 @@ export default function MenuPage({ orderMode, onAddToCart }) {
             <div className="flex items-center justify-between">
               <div className="text-xs font-bold text-[#DCE8D6]">Your Custom Square Bowl</div>
               <div className="text-lg font-extrabold tabular-nums">
-                ${(byoSummary.price * discountFactor).toFixed(2)}
+                ${byoSummary.price.toFixed(2)}
               </div>
             </div>
             <div className="grid grid-cols-4 gap-2 text-center bg-white/10 rounded-xl p-2 text-[11px]">
@@ -254,7 +246,7 @@ export default function MenuPage({ orderMode, onAddToCart }) {
                   className="shrink-0 px-3 py-1.5 rounded-full bg-[#1B5E3A] text-white text-[10px] font-bold flex items-center gap-1"
                 >
                   {added ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
-                  ${(d.price * discountFactor).toFixed(2)}
+                  ${d.price.toFixed(2)}
                 </button>
               </div>
             );
@@ -277,7 +269,7 @@ export default function MenuPage({ orderMode, onAddToCart }) {
                     <p className="text-[11px] text-[#55665B]">{drink.desc}</p>
                   </div>
                   <span className="text-xs font-extrabold text-[#1B5E3A] tabular-nums">
-                    ${(drink.price * discountFactor).toFixed(2)}
+                    ${drink.price.toFixed(2)}
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -340,7 +332,7 @@ export default function MenuPage({ orderMode, onAddToCart }) {
                     <p className="text-[11px] text-[#55665B]">{item.desc}</p>
                   </div>
                   <span className="text-xs font-extrabold text-[#1B5E3A] tabular-nums">
-                    ${(item.price * discountFactor).toFixed(2)}
+                    ${item.price.toFixed(2)}
                   </span>
                 </div>
                 {item.options && (

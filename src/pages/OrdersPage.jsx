@@ -46,7 +46,7 @@ export default function OrdersPage({
   const handleCheckout = () => {
     if (cart.length === 0) return;
     if (isBusiness && !stationNumber.trim()) {
-      setError('Please enter your Workplace Salad Station # to unlock 20% off!');
+      setError('Please enter your Workplace Salad Station # to unlock 15% off!');
       return;
     }
     if (fulfillment === 'home' && !address.trim()) {
@@ -100,7 +100,7 @@ export default function OrdersPage({
           </div>
           <p className="text-xs text-[#E6F1E2]">
             {receipt.fulfillment === 'business'
-              ? `Delivering to Salad Station ${receipt.stationNumber} (20% Business Discount applied!)`
+              ? `Delivering to Salad Station ${receipt.stationNumber} (15% Business Discount applied!)`
               : receipt.fulfillment === 'home'
               ? `Delivering to ${receipt.address}`
               : `Drive-Thru Pickup · ${receipt.pickupWindow}`}
@@ -187,7 +187,7 @@ export default function OrdersPage({
                 {[
                   { id: 'drive-thru', label: 'Drive-Thru', icon: Car },
                   { id: 'home', label: 'Delivery', icon: Home },
-                  { id: 'business', label: 'Business -20%', icon: Building2 },
+                  { id: 'business', label: 'Business -15%', icon: Building2 },
                 ].map((opt) => {
                   const Icon = opt.icon;
                   const active = fulfillment === opt.id;
@@ -236,7 +236,7 @@ export default function OrdersPage({
               {isBusiness && (
                 <div className="bg-[#DCE8D6] rounded-xl p-3 space-y-1.5">
                   <div className="text-[11px] font-extrabold text-[#14472C]">
-                    Workplace Salad Station # (20% Off!)
+                    Workplace Salad Station # (15% Off!)
                   </div>
                   <input
                     type="text"
@@ -268,7 +268,7 @@ export default function OrdersPage({
               <div className="flex justify-between"><span>Subtotal</span><span className="tabular-nums">${subtotal.toFixed(2)}</span></div>
               {isBusiness && (
                 <div className="flex justify-between text-[#1B5E3A] font-bold">
-                  <span>Business Station Discount (20%)</span>
+                  <span>Business Station Discount (15%)</span>
                   <span className="tabular-nums">-${discount.toFixed(2)}</span>
                 </div>
               )}
@@ -305,7 +305,7 @@ export default function OrdersPage({
                   <span className="font-extrabold text-[#1E2B22]">Order #{ord.id}</span>
                   <span className="text-[10px] font-bold text-[#1B5E3A] bg-[#DCE8D6] px-2 py-0.5 rounded-full">
                     {ord.fulfillment === 'business'
-                      ? `Station ${ord.stationNumber} (-20%)`
+                      ? `Station ${ord.stationNumber} (-15%)`
                       : ord.fulfillment === 'home'
                       ? 'Delivery'
                       : 'Drive-Thru'}

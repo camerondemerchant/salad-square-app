@@ -1,7 +1,7 @@
 {
   "name": "Salad Square",
   "short_name": "Salad Square",
-  "description": "Health Made Easy. Fast Food, Finally Fresh.",
+  "description": "Fast Food, Finally Fresh",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#F7F3E9",

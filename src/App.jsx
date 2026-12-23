@@ -121,10 +121,6 @@ export default function App() {
             <HomePage
               userName={state.userName}
               points={state.points}
-              orderMode={state.orderMode}
-              setOrderMode={(orderMode) => update({ orderMode })}
-              stationNumber={state.stationNumber}
-              setStationNumber={(stationNumber) => update({ stationNumber })}
               targets={state.targets}
               setTargets={(targets) => update({ targets })}
               onAddToCart={addToCart}
@@ -133,7 +129,7 @@ export default function App() {
             />
           )}
           {activeTab === 'menu' && (
-            <MenuPage orderMode={state.orderMode} onAddToCart={addToCart} />
+            <MenuPage onAddToCart={addToCart} />
           )}
           {activeTab === 'qr' && (
             <ScanQrPage
@@ -176,10 +172,10 @@ export default function App() {
             <div className="w-full max-w-[390px] bg-[#F7F3E9] rounded-3xl p-5 space-y-4 shadow-2xl border border-[#1B5E3A]/20">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <img src="./logo.png" alt="Salad Square" className="w-10 h-10 rounded-xl object-cover" />
+                  <img src="./logo.png" alt="Salad Square" className="w-10 h-10 rounded-xl object-cover shadow-sm" />
                   <div>
                     <h2 className="text-base font-extrabold text-[#1B5E3A]">Salad Square</h2>
-                    <p className="text-[11px] italic text-[#526458]">{BRAND.slogans[1]}</p>
+                    <p className="text-[11px] italic text-[#526458]">{BRAND.slogans[0]}</p>
                   </div>
                 </div>
                 <button

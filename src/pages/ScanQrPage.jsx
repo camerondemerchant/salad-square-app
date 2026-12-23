@@ -56,7 +56,7 @@ export default function ScanQrPage({ userName, points, onEarnPoints }) {
       {/* Member QR Card */}
       <div className="bg-white rounded-3xl p-5 border border-[#E5DFD2] shadow-[0_10px_28px_rgba(27,94,58,0.1)] text-center space-y-3">
         <div className="flex items-center justify-center gap-2">
-          <img src="./logo.png" alt="Salad Square" className="w-9 h-9 rounded-lg object-cover border border-[#1B5E3A]/15" />
+          <img src="./logo.png" alt="Salad Square" className="w-9 h-9 rounded-xl object-cover shadow-sm" />
           <div className="text-left leading-tight">
             <div className="text-sm font-extrabold text-[#1B5E3A]">{userName}’s Square Pass</div>
             <div className="text-[10px] font-mono text-[#55665B]">ID: SS-LIL-2026</div>
@@ -101,7 +101,7 @@ export default function ScanQrPage({ userName, points, onEarnPoints }) {
       <div className="bg-[#EFEAD9] rounded-2xl p-3.5 text-[11px] text-[#3B4C40] space-y-1">
         <div className="font-extrabold text-[#1B5E3A]">How Square Points Work</div>
         <p>• Earn <strong>1 pt</strong> for every $5 spent or drive-thru QR scan.</p>
-        <p>• Workplace Business orders earn <strong>20% off + bonus points</strong>.</p>
+        <p>• Workplace Business orders earn <strong>15% off + bonus points</strong>.</p>
         <p>• Redeem points anytime in the <strong>Rewards</strong> tab for free food!</p>
       </div>
     </div>

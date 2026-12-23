@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Mic, MicOff, SlidersHorizontal, ArrowRight, RotateCcw, Sparkles, Building2, Check, Settings, Send } from 'lucide-react';
+import { Mic, MicOff, SlidersHorizontal, ArrowRight, RotateCcw, Sparkles, Check, Settings, Send } from 'lucide-react';
 import { PRESET_SALADS, BRAND, scoreMatch, buildAutoSuggestion } from '../data/menuData';
 import { parseVoiceQuery } from '../utils/voiceParser';
 import SquareBowlVisual from '../components/SquareBowlVisual';
@@ -13,10 +13,6 @@ const VOICE_EXAMPLES = [
 export default function HomePage({
   userName,
   points,
-  orderMode,
-  setOrderMode,
-  stationNumber,
-  setStationNumber,
   targets,
   setTargets,
   onAddToCart,
@@ -29,9 +25,6 @@ export default function HomePage({
   const [showTextPrompt, setShowTextPrompt] = useState(false);
   const [typedQuery, setTypedQuery] = useState('');
   const [justAddedId, setJustAddedId] = useState(null);
-
-  const isBusiness = orderMode === 'business';
-  const discountFactor = isBusiness ? 1 - BRAND.businessDiscountRate : 1;
 
   const rankedMatches = useMemo(() => {
     return [...PRESET_SALADS]
@@ -108,7 +101,7 @@ export default function HomePage({
             <div className="text-[17px] font-extrabold tracking-tight text-[#1E2B22] flex items-center gap-1">
               Hello, {userName}!
             </div>
-            <div className="text-[11px] font-medium text-[#526458]">Health Made Easy</div>
+            <div className="text-[11px] font-medium text-[#526458]">{BRAND.slogans[0]}</div>
           </div>
         </button>
 
@@ -116,7 +109,7 @@ export default function HomePage({
           <img
             src="./logo.png"
             alt="Salad Square logo"
-            className="w-10 h-10 rounded-xl object-cover shadow-sm border border-[#1B5E3A]/15"
+            className="w-10 h-10 rounded-xl object-cover shadow-sm"
           />
           <button
             onClick={onOpenSettings}
@@ -127,45 +120,6 @@ export default function HomePage({
           </button>
         </div>
       </header>
-
-      {/* Personal | Business 20% Off Pill Switcher */}
-      <div className="space-y-2">
-        <div className="bg-[#ECE7DA] p-1 rounded-full grid grid-cols-2 gap-1 text-xs font-bold border border-[#DFD8C5]">
-          <button
-            onClick={() => setOrderMode('personal')}
-            className={`py-2 rounded-full transition-all ${
-              !isBusiness ? 'bg-[#1B5E3A] text-white shadow-sm' : 'text-[#1B5E3A] hover:bg-white/50'
-            }`}
-          >
-            Personal
-          </button>
-          <button
-            onClick={() => setOrderMode('business')}
-            className={`py-2 rounded-full transition-all flex items-center justify-center gap-1 ${
-              isBusiness ? 'bg-[#1B5E3A] text-white shadow-sm' : 'text-[#1B5E3A] hover:bg-white/50'
-            }`}
-          >
-            <Building2 className="w-3.5 h-3.5" />
-            Business · 20% Off
-          </button>
-        </div>
-
-        {isBusiness && (
-          <div className="bg-[#DCE8D6] border border-[#1B5E3A]/25 rounded-2xl p-3 flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="text-[11px] font-extrabold text-[#1B5E3A]">Workplace Salad Station #</div>
-              <div className="text-[10px] text-[#32513C]">Enter your station number for 20% off delivery</div>
-            </div>
-            <input
-              type="text"
-              value={stationNumber}
-              onChange={(e) => setStationNumber(e.target.value.toUpperCase())}
-              placeholder="SQ-402"
-              className="w-24 bg-white border border-[#1B5E3A]/30 rounded-xl px-2.5 py-1.5 text-xs font-bold text-[#1E2B22] uppercase focus:outline-none focus:ring-2 focus:ring-[#1B5E3A]"
-            />
-          </div>
-        )}
-      </div>
 
       {/* Voice Microphone Pill */}
       <div className="space-y-2">
@@ -306,7 +260,7 @@ export default function HomePage({
             <h3 className="text-[15px] font-extrabold">{customSuggestion.name}</h3>
           </div>
           <span className="text-xs font-extrabold bg-[#DCE8D6] text-[#14472C] px-2.5 py-1 rounded-full shrink-0">
-            ${(customSuggestion.price * discountFactor).toFixed(2)}
+            ${customSuggestion.price.toFixed(2)}
           </span>
         </div>
         <p className="text-[11px] text-[#E6F1E2] leading-relaxed">{customSuggestion.summary}</p>
@@ -390,7 +344,7 @@ export default function HomePage({
                     )}
                   </button>
                   <span className="text-[11px] font-extrabold text-[#1B5E3A] tabular-nums">
-                    ${(item.price * discountFactor).toFixed(2)}
+                    ${item.price.toFixed(2)}
                   </span>
                 </div>
               </div>
@@ -419,7 +373,7 @@ export default function HomePage({
       {/* Brand Slogan Footer */}
       <div className="text-center pt-1 pb-1">
         <div className="font-serifbrand text-sm font-bold text-[#1B5E3A]">Salad Square</div>
-        <div className="text-[10px] italic text-[#526458]">{BRAND.slogans[1]} · {BRAND.oneLiners[0]}</div>
+        <div className="text-[10px] italic text-[#526458]">{BRAND.slogans[0]} · {BRAND.oneLiners[0]}</div>
       </div>
     </div>
   );

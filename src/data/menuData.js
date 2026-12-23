@@ -2,13 +2,13 @@
 
 export const BRAND = {
   name: 'Salad Square',
-  slogans: ['Health Made Easy', 'Fast Food, Finally Fresh.'],
+  slogans: ['Fast Food, Finally Fresh'],
   oneLiners: [
     'One box. One push. Perfect dressing. Zero mess.',
     'Your lunch break just got greener.',
     'What if a salad was as easy as a burger?',
   ],
-  businessDiscountRate: 0.2,
+  businessDiscountRate: 0.15,
   sampleStations: ['SQ-101', 'SQ-204', 'SQ-402', 'SQ-888'],
 };
 
@@ -144,6 +144,7 @@ export const PRESET_SALADS = [
     fat: 20,
     pro: 36,
     carb: 34,
+    image: './images/square-special.jpg',
     palette: ['#DCE8D6', '#1B5E3A', '#6AB04C'],
     ingredients: 'Romaine & spinach, grilled chicken, cherry tomatoes, cucumbers, red onion, cheddar & signature Square Sauce.',
     keywords: ['special', 'signature', 'square', 'house', 'classic'],
@@ -158,6 +159,7 @@ export const PRESET_SALADS = [
     fat: 26,
     pro: 34,
     carb: 24,
+    image: './images/caesar-salad.jpg',
     palette: ['#ECEAD9', '#2E7D32', '#C5B358'],
     ingredients: 'Crisp romaine, grilled chicken, shredded parmesan, hard-boiled egg & creamy Caesar dressing.',
     keywords: ['caesar', 'classic', 'parmesan', 'low carb'],
@@ -172,6 +174,7 @@ export const PRESET_SALADS = [
     fat: 38,
     pro: 48,
     carb: 22,
+    image: './images/cobb-salad.jpg',
     palette: ['#E8EDE2', '#1B5E3A', '#D97706'],
     ingredients: 'Lettuce, grilled chicken, bacon, hard-boiled eggs, avocado, tomatoes, blue cheese & ranch.',
     keywords: ['cobb', 'bacon', 'egg', 'keto', 'protein', 'avocado'],
@@ -186,6 +189,7 @@ export const PRESET_SALADS = [
     fat: 22,
     pro: 18,
     carb: 26,
+    image: './images/greek-salad.jpg',
     palette: ['#E2ECE9', '#1B5E3A', '#4A5568'],
     ingredients: 'Romaine, cucumbers, cherry tomatoes, olives, red onion, feta, chickpeas & Greek vinaigrette.',
     keywords: ['greek', 'vegetarian', 'feta', 'olives', 'light', 'low calorie'],
@@ -200,6 +204,7 @@ export const PRESET_SALADS = [
     fat: 28,
     pro: 42,
     carb: 26,
+    image: './images/chef-salad.jpg',
     palette: ['#EAE6DA', '#276749', '#B91C1C'],
     ingredients: 'Iceberg & romaine, turkey, ham, hard-boiled eggs, shredded cheddar, cucumbers, tomatoes & Italian dressing.',
     keywords: ['chef', 'turkey', 'ham', 'protein', 'classic'],
@@ -214,6 +219,7 @@ export const PRESET_SALADS = [
     fat: 19,
     pro: 17,
     carb: 24,
+    image: './images/caprese-salad.jpg',
     palette: ['#F2EAE4', '#1B5E3A', '#DC2626'],
     ingredients: 'Baby spinach, shredded mozzarella, cherry tomatoes, basil notes & balsamic vinaigrette.',
     keywords: ['caprese', 'vegetarian', 'mozzarella', 'light', 'low calorie', 'balsamic'],
