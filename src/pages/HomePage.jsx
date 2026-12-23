@@ -109,7 +109,7 @@ export default function HomePage({
           <img
             src="./logo.png"
             alt="Salad Square logo"
-            className="w-10 h-10 rounded-xl object-cover shadow-sm"
+            className="w-11 h-11 rounded-2xl object-cover shadow-md ring-1 ring-[#1B5E3A]/10"
           />
           <button
             onClick={onOpenSettings}

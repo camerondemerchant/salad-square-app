@@ -172,7 +172,7 @@ export default function App() {
             <div className="w-full max-w-[390px] bg-[#F7F3E9] rounded-3xl p-5 space-y-4 shadow-2xl border border-[#1B5E3A]/20">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <img src="./logo.png" alt="Salad Square" className="w-10 h-10 rounded-xl object-cover shadow-sm" />
+                  <img src="./logo.png" alt="Salad Square" className="w-11 h-11 rounded-2xl object-cover shadow-md ring-1 ring-[#1B5E3A]/10" />
                   <div>
                     <h2 className="text-base font-extrabold text-[#1B5E3A]">Salad Square</h2>
                     <p className="text-[11px] italic text-[#526458]">{BRAND.slogans[0]}</p>

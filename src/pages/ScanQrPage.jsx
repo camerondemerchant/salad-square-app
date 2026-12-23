@@ -56,7 +56,7 @@ export default function ScanQrPage({ userName, points, onEarnPoints }) {
       {/* Member QR Card */}
       <div className="bg-white rounded-3xl p-5 border border-[#E5DFD2] shadow-[0_10px_28px_rgba(27,94,58,0.1)] text-center space-y-3">
         <div className="flex items-center justify-center gap-2">
-          <img src="./logo.png" alt="Salad Square" className="w-9 h-9 rounded-xl object-cover shadow-sm" />
+          <img src="./logo.png" alt="Salad Square" className="w-11 h-11 rounded-2xl object-cover shadow-md ring-1 ring-[#1B5E3A]/10" />
           <div className="text-left leading-tight">
             <div className="text-sm font-extrabold text-[#1B5E3A]">{userName}’s Square Pass</div>
             <div className="text-[10px] font-mono text-[#55665B]">ID: SS-LIL-2026</div>

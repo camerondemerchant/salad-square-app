@@ -26,7 +26,7 @@ let js = fs.readFileSync(outJsPath, 'utf8');
 
 // 3. Inline logo & square-bowl photos as base64 data URIs
 const inlineAssets = [
-  ['./logo.png', path.join(publicDir, 'logo.png'), 'image/jpeg'],
+  ['./logo.png', path.join(publicDir, 'logo.png'), 'image/png'],
   ['./images/keto-berry-zest.jpg', path.join(publicDir, 'images', 'keto-berry-zest.jpg'), 'image/jpeg'],
   ['./images/power-pesto-grain.jpg', path.join(publicDir, 'images', 'power-pesto-grain.jpg'), 'image/jpeg'],
   ['./images/southwest-spicy-chicken.jpg', path.join(publicDir, 'images', 'southwest-spicy-chicken.jpg'), 'image/jpeg'],
@@ -49,7 +49,7 @@ for (const [needle, filePath, mime] of inlineAssets) {
 // Skip service worker registration when opened from file://
 js = js.replace('if("serviceWorker"in navigator)', 'if(false&&"serviceWorker"in navigator)');
 
-const logoDataUri = `data:image/jpeg;base64,${fs.readFileSync(path.join(publicDir, 'logo.png')).toString('base64')}`;
+const logoDataUri = `data:image/png;base64,${fs.readFileSync(path.join(publicDir, 'logo.png')).toString('base64')}`;
 
 const html = `<!doctype html>
 <html lang="en">
