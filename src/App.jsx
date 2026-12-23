@@ -7,6 +7,7 @@ import MenuPage from './pages/MenuPage';
 import ScanQrPage from './pages/ScanQrPage';
 import OrdersPage from './pages/OrdersPage';
 import RewardsPage from './pages/RewardsPage';
+import { sendOrderToStore, subscribeStoreUpdates } from './utils/orderSync';
 
 const STORAGE_KEY = 'salad_square_state_v1';
 
@@ -44,6 +45,32 @@ export default function App() {
     }
   }, [state]);
 
+  // Listen live for status updates & store messages from Salad Square Management
+  useEffect(() => {
+    const unsub = subscribeStoreUpdates((payload) => {
+      if (!payload?.orderId) return;
+      setState((prev) => ({
+        ...prev,
+        orders: prev.orders.map((ord) => {
+          if (ord.id !== payload.orderId) return ord;
+          if (payload.type === 'STATUS_UPDATE' && payload.status) {
+            return { ...ord, status: payload.status };
+          }
+          if (payload.type === 'STORE_MESSAGE' && payload.message) {
+            const exists = (ord.messages || []).some((m) => m.sentAt === payload.sentAt);
+            if (exists) return ord;
+            return {
+              ...ord,
+              messages: [...(ord.messages || []), { text: payload.message, sentAt: payload.sentAt }],
+            };
+          }
+          return ord;
+        }),
+      }));
+    });
+    return unsub;
+  }, []);
+
   const update = (patch) => setState((prev) => ({ ...prev, ...patch }));
 
   const addToCart = (item) => {
@@ -73,6 +100,9 @@ export default function App() {
     const newOrder = {
       id: `SS${Math.floor(1000 + Math.random() * 9000)}`,
       createdAt: new Date().toISOString(),
+      status: 'Received',
+      messages: [],
+      customerName: state.userName || 'Guest',
       ...orderDetails,
     };
     setState((prev) => ({
@@ -81,6 +111,8 @@ export default function App() {
       orders: [newOrder, ...prev.orders],
       points: prev.points + orderDetails.pointsEarned,
     }));
+    // Broadcast live to Salad Square Management app
+    sendOrderToStore(newOrder);
     return newOrder;
   };
 

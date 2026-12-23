@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Minus, Plus, Trash2, Car, Home, Building2, CheckCircle2, RotateCcw, ShoppingBag } from 'lucide-react';
+import { Minus, Plus, Trash2, Car, Home, Building2, CheckCircle2, RotateCcw, ShoppingBag, MessageSquare } from 'lucide-react';
 import { BRAND } from '../data/menuData';
 
 export default function OrdersPage({
@@ -18,10 +18,14 @@ export default function OrdersPage({
 }) {
   const [fulfillment, setFulfillment] = useState(orderMode === 'business' ? 'business' : 'drive-thru');
   const [address, setAddress] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [pickupWindow, setPickupWindow] = useState('ASAP (8–12 min)');
-  const [receipt, setReceipt] = useState(null);
+  const [receiptId, setReceiptId] = useState(null);
   const [error, setError] = useState('');
   const [view, setView] = useState('cart');
+
+  const liveReceipt = receiptId ? orders.find((o) => o.id === receiptId) || null : null;
 
   const isBusiness = fulfillment === 'business';
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
@@ -59,6 +63,8 @@ export default function OrdersPage({
       fulfillment,
       stationNumber: isBusiness ? stationNumber.trim().toUpperCase() : '',
       address: fulfillment === 'home' ? address.trim() : '',
+      phone: phone.trim(),
+      email: email.trim(),
       pickupWindow,
       subtotal,
       discount,
@@ -66,7 +72,7 @@ export default function OrdersPage({
       total,
       pointsEarned: pointsToEarn,
     });
-    setReceipt(newOrder);
+    setReceiptId(newOrder.id);
   };
 
   return (
@@ -92,31 +98,55 @@ export default function OrdersPage({
         </div>
       </div>
 
-      {/* Confirmation Receipt */}
-      {receipt && (
-        <div className="bg-[#1B5E3A] text-white rounded-3xl p-4 space-y-2 shadow-md">
-          <div className="flex items-center gap-2 font-extrabold text-sm">
-            <CheckCircle2 className="w-5 h-5 text-[#DCE8D6]" /> Order Confirmed! #{receipt.id}
+      {/* Live Delivery-App-Style Order Tracker */}
+      {liveReceipt && (
+        <div className="bg-[#1B5E3A] text-white rounded-3xl p-4 space-y-3 shadow-md">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-extrabold text-sm">
+              <CheckCircle2 className="w-5 h-5 text-[#DCE8D6]" /> Order #{liveReceipt.id}
+            </div>
+            <span className="text-[10px] font-extrabold bg-[#DCE8D6] text-[#14472C] px-2.5 py-0.5 rounded-full">
+              {liveReceipt.status || 'Received'}
+            </span>
           </div>
+
+          {/* 3-Step Live Progress Bar */}
+          <div className="grid grid-cols-3 gap-1.5 text-[10px] font-bold">
+            {['Received', 'Making Order', 'Finished'].map((step, idx) => {
+              const curIdx = ['Received', 'Making Order', 'Finished'].indexOf(liveReceipt.status || 'Received');
+              const done = idx <= (curIdx === -1 ? 0 : curIdx);
+              return (
+                <div key={step} className="space-y-1 text-center">
+                  <div className={`h-1.5 rounded-full transition-all ${done ? 'bg-[#DCE8D6]' : 'bg-white/20'}`} />
+                  <div className={done ? 'text-white' : 'text-white/55'}>{step}</div>
+                </div>
+              );
+            })}
+          </div>
+
           <p className="text-xs text-[#E6F1E2]">
-            {receipt.fulfillment === 'business'
-              ? `Delivering to Salad Station ${receipt.stationNumber} (15% Business Discount applied!)`
-              : receipt.fulfillment === 'home'
-              ? `Delivering to ${receipt.address}`
-              : `Drive-Thru Pickup · ${receipt.pickupWindow}`}
+            {liveReceipt.fulfillment === 'business'
+              ? `Delivering to Salad Station ${liveReceipt.stationNumber} (15% Business Discount applied!)`
+              : liveReceipt.fulfillment === 'home'
+              ? `Delivering to ${liveReceipt.address}`
+              : `Drive-Thru Pickup · ${liveReceipt.pickupWindow}`}
           </p>
-          <div className="text-xs font-bold text-[#DCE8D6]">
-            +{receipt.pointsEarned} reward points added · Total ${receipt.total.toFixed(2)}
+
+          {(liveReceipt.messages || []).length > 0 && (
+            <div className="bg-white/15 rounded-2xl p-2.5 space-y-1.5">
+              <div className="text-[10px] font-bold text-[#DCE8D6] flex items-center gap-1">
+                <MessageSquare className="w-3 h-3" /> Messages from Salad Square
+              </div>
+              {liveReceipt.messages.map((m, i) => (
+                <div key={i} className="text-xs font-semibold text-white">• {m.text}</div>
+              ))}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between text-[11px] font-bold text-[#DCE8D6]">
+            <span>+{liveReceipt.pointsEarned} pts · Total ${liveReceipt.total.toFixed(2)}</span>
+            <button onClick={() => setReceiptId(null)} className="underline">Dismiss</button>
           </div>
-          <div className="text-[10px] italic text-white/80">
-            “{BRAND.oneLiners[0]}”
-          </div>
-          <button
-            onClick={() => setReceipt(null)}
-            className="text-[11px] font-bold underline text-[#DCE8D6]"
-          >
-            Dismiss
-          </button>
         </div>
       )}
 
@@ -261,6 +291,24 @@ export default function OrdersPage({
               )}
 
               {error && <div className="text-[11px] font-bold text-red-600">{error}</div>}
+
+              {/* Optional Contact Info for Store Updates */}
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="Phone (optional)"
+                  className="bg-[#F7F3E9] border border-[#DFD8C5] rounded-xl px-2.5 py-2 text-[11px] focus:outline-none focus:ring-2 focus:ring-[#1B5E3A]"
+                />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Email (optional)"
+                  className="bg-[#F7F3E9] border border-[#DFD8C5] rounded-xl px-2.5 py-2 text-[11px] focus:outline-none focus:ring-2 focus:ring-[#1B5E3A]"
+                />
+              </div>
             </div>
 
             {/* Totals & Checkout */}
@@ -303,14 +351,24 @@ export default function OrdersPage({
               <div key={ord.id} className="bg-white rounded-2xl p-3.5 border border-[#E5DFD2] space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-extrabold text-[#1E2B22]">Order #{ord.id}</span>
-                  <span className="text-[10px] font-bold text-[#1B5E3A] bg-[#DCE8D6] px-2 py-0.5 rounded-full">
-                    {ord.fulfillment === 'business'
-                      ? `Station ${ord.stationNumber} (-15%)`
-                      : ord.fulfillment === 'home'
-                      ? 'Delivery'
-                      : 'Drive-Thru'}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-bold text-white bg-[#1B5E3A] px-2 py-0.5 rounded-full">
+                      {ord.status || 'Received'}
+                    </span>
+                    <span className="text-[10px] font-bold text-[#1B5E3A] bg-[#DCE8D6] px-2 py-0.5 rounded-full">
+                      {ord.fulfillment === 'business'
+                        ? `Station ${ord.stationNumber} (-15%)`
+                        : ord.fulfillment === 'home'
+                        ? 'Delivery'
+                        : 'Drive-Thru'}
+                    </span>
+                  </div>
                 </div>
+                {(ord.messages || []).length > 0 && (
+                  <div className="bg-[#EBF2E7] text-[#14472C] rounded-xl px-2.5 py-1.5 text-[10px] font-semibold">
+                    💬 {ord.messages[ord.messages.length - 1].text}
+                  </div>
+                )}
                 <div className="text-[11px] text-[#55665B]">
                   {ord.items.map((i) => `${i.qty}× ${i.name}`).join(', ')}
                 </div>
