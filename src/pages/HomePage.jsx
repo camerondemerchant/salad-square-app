@@ -3,6 +3,7 @@ import { Mic, MicOff, SlidersHorizontal, ArrowRight, RotateCcw, Sparkles, Check,
 import { PRESET_SALADS, BRAND, scoreMatch, buildAutoSuggestion } from '../data/menuData';
 import { parseVoiceQuery } from '../utils/voiceParser';
 import SquareBowlVisual from '../components/SquareBowlVisual';
+import SaladCustomizeModal from '../components/SaladCustomizeModal';
 
 const VOICE_EXAMPLES = [
   'High-protein salad under 600 cal',
@@ -25,6 +26,7 @@ export default function HomePage({
   const [showTextPrompt, setShowTextPrompt] = useState(false);
   const [typedQuery, setTypedQuery] = useState('');
   const [justAddedId, setJustAddedId] = useState(null);
+  const [customizeSalad, setCustomizeSalad] = useState(null);
 
   const rankedMatches = useMemo(() => {
     return [...PRESET_SALADS]
@@ -314,12 +316,16 @@ export default function HomePage({
             return (
               <div
                 key={item.id}
-                className="bg-white rounded-2xl p-2.5 border border-[#E5DFD2] shadow-[0_3px_12px_rgba(30,43,34,0.04)] flex flex-col"
+                onClick={() => setCustomizeSalad(item)}
+                className="bg-white rounded-2xl p-2.5 border border-[#E5DFD2] shadow-[0_3px_12px_rgba(30,43,34,0.04)] flex flex-col cursor-pointer hover:border-[#1B5E3A]/50 transition"
               >
                 <div className="relative mb-2">
                   <SquareBowlVisual item={item} className="h-28 w-full" />
                   <span className="absolute top-1.5 left-1.5 bg-[#1B5E3A]/90 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full">
                     {item.match}% match
+                  </span>
+                  <span className="absolute bottom-1.5 right-1.5 bg-white/90 text-[#1B5E3A] text-[9px] font-bold px-2 py-0.5 rounded-full shadow-sm">
+                    Customize
                   </span>
                 </div>
                 <div className="text-xs font-extrabold text-[#1E2B22] leading-snug">{item.name}</div>
@@ -328,7 +334,10 @@ export default function HomePage({
                 </div>
                 <div className="mt-auto pt-2 flex items-center justify-between gap-1.5">
                   <button
-                    onClick={() => triggerAdd(item)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      triggerAdd(item);
+                    }}
                     className={`flex-1 text-[11px] font-bold py-1.5 px-2.5 rounded-full flex items-center justify-center gap-1 transition ${
                       added ? 'bg-[#DCE8D6] text-[#14472C]' : 'bg-[#1B5E3A] text-white hover:bg-[#14472C]'
                     }`}
@@ -375,6 +384,15 @@ export default function HomePage({
         <div className="font-serifbrand text-sm font-bold text-[#1B5E3A]">Salad Square</div>
         <div className="text-[10px] italic text-[#526458]">{BRAND.slogans[0]} · {BRAND.oneLiners[0]}</div>
       </div>
+
+      {/* Add / Remove Ingredients Modal */}
+      {customizeSalad && (
+        <SaladCustomizeModal
+          salad={customizeSalad}
+          onClose={() => setCustomizeSalad(null)}
+          onAddCustomized={(customized) => triggerAdd(customized)}
+        />
+      )}
     </div>
   );
 }

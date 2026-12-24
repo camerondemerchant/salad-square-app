@@ -12,6 +12,7 @@ import {
   KIDS_MENU,
 } from '../data/menuData';
 import SquareBowlVisual from '../components/SquareBowlVisual';
+import SaladCustomizeModal from '../components/SaladCustomizeModal';
 
 const MENU_TABS = [
   { id: 'presets', label: 'Presets' },
@@ -24,6 +25,7 @@ const MENU_TABS = [
 export default function MenuPage({ onAddToCart }) {
   const [tab, setTab] = useState('presets');
   const [justAdded, setJustAdded] = useState(null);
+  const [customizeSalad, setCustomizeSalad] = useState(null);
 
   // Build Your Own state
   const [baseId, setBaseId] = useState(BASES[1].id);
@@ -134,14 +136,15 @@ export default function MenuPage({ onAddToCart }) {
             return (
               <div
                 key={salad.id}
-                className="bg-white rounded-2xl p-3 border border-[#E5DFD2] shadow-[0_3px_10px_rgba(30,43,34,0.04)] flex gap-3 items-center"
+                onClick={() => setCustomizeSalad(salad)}
+                className="bg-white rounded-2xl p-3 border border-[#E5DFD2] shadow-[0_3px_10px_rgba(30,43,34,0.04)] flex gap-3 items-center cursor-pointer hover:border-[#1B5E3A]/50 transition"
               >
                 <SquareBowlVisual item={salad} className="w-24 h-24 shrink-0" />
                 <div className="flex-1 min-w-0 space-y-1">
                   <div className="flex items-start justify-between gap-1">
                     <div>
                       <span className="text-[9px] font-bold uppercase tracking-wider text-[#1B5E3A]">
-                        {salad.badge}
+                        {salad.badge} · Tap to customize
                       </span>
                       <h3 className="text-sm font-extrabold text-[#1E2B22] leading-tight">{salad.name}</h3>
                     </div>
@@ -155,7 +158,10 @@ export default function MenuPage({ onAddToCart }) {
                       {salad.cal} cal · {salad.pro}g P · {salad.carb}g C
                     </span>
                     <button
-                      onClick={() => triggerAdd(salad)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        triggerAdd(salad);
+                      }}
                       className={`px-3 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 transition ${
                         added ? 'bg-[#DCE8D6] text-[#14472C]' : 'bg-[#1B5E3A] text-white'
                       }`}
@@ -380,6 +386,14 @@ export default function MenuPage({ onAddToCart }) {
             );
           })}
         </div>
+      )}
+      {/* Add / Remove Ingredients Modal */}
+      {customizeSalad && (
+        <SaladCustomizeModal
+          salad={customizeSalad}
+          onClose={() => setCustomizeSalad(null)}
+          onAddCustomized={(customized) => triggerAdd(customized)}
+        />
       )}
     </div>
   );
