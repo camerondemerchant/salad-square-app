@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { X, Plus, Minus, Check } from 'lucide-react';
 import { VEGETABLES, PROTEINS, CHEESES, FRUITS, DRESSINGS } from '../data/menuData';
 import SquareBowlVisual from './SquareBowlVisual';
+import IngredientThumb from './IngredientThumb';
 
 function splitIngredients(str = '') {
   return str
@@ -71,7 +72,7 @@ export default function SaladCustomizeModal({ salad, onClose, onAddCustomized })
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="w-full max-w-[430px] max-h-[90vh] bg-[#F7F3E9] rounded-t-3xl sm:rounded-3xl flex flex-col shadow-2xl overflow-hidden">
+      <div className="w-full max-w-[430px] max-h-[92vh] bg-[#F7F3E9] rounded-t-3xl sm:rounded-3xl flex flex-col shadow-2xl overflow-hidden">
         {/* Top Photo & Close */}
         <div className="relative p-4 pb-3 bg-white border-b border-[#E5DFD2] flex items-center gap-3 shrink-0">
           <SquareBowlVisual item={salad} className="w-20 h-20 shrink-0" />
@@ -93,28 +94,37 @@ export default function SaladCustomizeModal({ salad, onClose, onAddCustomized })
           </button>
         </div>
 
-        {/* Scrollable Ingredient Controls */}
+        {/* Scrollable Visual Ingredient Grid */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {/* Remove Included Ingredients */}
-          <div className="bg-white rounded-2xl p-3.5 border border-[#E5DFD2] space-y-2.5">
+          <div className="space-y-2">
             <div className="text-xs font-extrabold text-[#1E2B22]">
               Included Ingredients <span className="font-normal text-[#55665B]">(tap to remove)</span>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-3 gap-2">
               {baseIngredients.map((name) => {
                 const isRemoved = removed.includes(name);
                 return (
                   <button
                     key={name}
                     onClick={() => toggleRemoved(name)}
-                    className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold border flex items-center gap-1 transition ${
+                    className={`relative p-2 rounded-2xl border flex flex-col items-center gap-1.5 text-center transition ${
                       isRemoved
-                        ? 'bg-red-50 text-red-600 border-red-200 line-through'
-                        : 'bg-[#DCE8D6] text-[#14472C] border-[#1B5E3A]/20'
+                        ? 'bg-red-50 border-red-200 opacity-65'
+                        : 'bg-white border-[#1B5E3A]/30 shadow-sm'
                     }`}
                   >
-                    {isRemoved ? <Plus className="w-3 h-3" /> : <Minus className="w-3 h-3" />}
-                    {name}
+                    <IngredientThumb name={name} size="w-12 h-12" />
+                    <span className={`text-[10px] font-bold leading-tight line-clamp-2 ${isRemoved ? 'line-through text-red-600' : 'text-[#1E2B22]'}`}>
+                      {name}
+                    </span>
+                    <span
+                      className={`absolute top-1.5 right-1.5 w-5 h-5 rounded-full flex items-center justify-center ${
+                        isRemoved ? 'bg-red-500 text-white' : 'bg-[#1B5E3A] text-white'
+                      }`}
+                    >
+                      {isRemoved ? <Plus className="w-3 h-3" /> : <Minus className="w-3 h-3" />}
+                    </span>
                   </button>
                 );
               })}
@@ -123,26 +133,33 @@ export default function SaladCustomizeModal({ salad, onClose, onAddCustomized })
 
           {/* Add Extra Ingredients */}
           {EXTRA_GROUPS.map((grp) => (
-            <div key={grp.label} className="bg-white rounded-2xl p-3.5 border border-[#E5DFD2] space-y-2.5">
+            <div key={grp.label} className="space-y-2">
               <div className="text-xs font-extrabold text-[#1E2B22]">{grp.label}</div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid grid-cols-3 gap-2">
                 {grp.items.map((item) => {
                   const active = addedIds.includes(item.id);
                   return (
                     <button
                       key={item.id}
                       onClick={() => toggleExtra(item.id)}
-                      className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold border flex items-center gap-1 transition ${
+                      className={`relative p-2 rounded-2xl border flex flex-col items-center gap-1 text-center transition ${
                         active
-                          ? 'bg-[#1B5E3A] text-white border-[#1B5E3A]'
-                          : 'bg-[#F7F3E9] text-[#2F3F34] border-[#DFD8C5] hover:border-[#1B5E3A]/50'
+                          ? 'bg-[#DCE8D6] border-[#1B5E3A] shadow-sm'
+                          : 'bg-white border-[#E5DFD2] hover:border-[#1B5E3A]/40'
                       }`}
                     >
-                      {active ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
-                      <span>{item.name}</span>
-                      <span className={`text-[9px] ${active ? 'text-[#DCE8D6]' : 'text-[#6A7B6F]'}`}>
+                      <IngredientThumb id={item.id} name={item.name} size="w-11 h-11" />
+                      <span className="text-[10px] font-bold text-[#1E2B22] leading-tight line-clamp-2">
+                        {item.name}
+                      </span>
+                      <span className="text-[9px] font-semibold text-[#1B5E3A]">
                         +${item.price.toFixed(2)}
                       </span>
+                      {active && (
+                        <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#1B5E3A] text-white flex items-center justify-center">
+                          <Check className="w-3 h-3" />
+                        </span>
+                      )}
                     </button>
                   );
                 })}

@@ -13,6 +13,7 @@ import {
 } from '../data/menuData';
 import SquareBowlVisual from '../components/SquareBowlVisual';
 import SaladCustomizeModal from '../components/SaladCustomizeModal';
+import IngredientThumb from '../components/IngredientThumb';
 
 const MENU_TABS = [
   { id: 'presets', label: 'Presets' },
@@ -77,24 +78,27 @@ export default function MenuPage({ onAddToCart }) {
         </span>
         <h3 className="text-sm font-extrabold text-[#1E2B22]">{title}</h3>
       </div>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="grid grid-cols-3 gap-2">
         {list.map((item) => {
           const active = single ? selectedIds === item.id : selectedIds.includes(item.id);
           return (
             <button
               key={item.id}
               onClick={() => onToggle(item.id)}
-              className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold border transition flex items-center gap-1 ${
+              className={`relative p-2 rounded-2xl border flex flex-col items-center gap-1 text-center transition ${
                 active
-                  ? 'bg-[#1B5E3A] text-white border-[#1B5E3A]'
-                  : 'bg-[#F7F3E9] text-[#28382D] border-[#DFD8C5] hover:border-[#1B5E3A]/50'
+                  ? 'bg-[#DCE8D6] border-[#1B5E3A] shadow-sm'
+                  : 'bg-[#F7F3E9] border-[#DFD8C5] hover:border-[#1B5E3A]/50'
               }`}
             >
-              {active && <Check className="w-3 h-3" />}
-              <span>{item.name}</span>
-              <span className={`text-[9px] ${active ? 'text-[#DCE8D6]' : 'text-[#6A7B6F]'}`}>
-                {item.cal}c
-              </span>
+              <IngredientThumb id={item.id} name={item.name} size="w-11 h-11" />
+              <span className="text-[10px] font-bold text-[#1E2B22] leading-tight line-clamp-2">{item.name}</span>
+              <span className="text-[9px] font-semibold text-[#526458]">{item.cal} cal</span>
+              {active && (
+                <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#1B5E3A] text-white flex items-center justify-center">
+                  <Check className="w-3 h-3" />
+                </span>
+              )}
             </button>
           );
         })}
