@@ -1,10 +1,13 @@
-// Bulletproof free real-time sync between Salad Square Customer & Management apps
-// Combines EventSource (instant SSE), 3s HTTPS poll fallback (mobile-reliable),
-// and BroadcastChannel (0ms same-browser sync).
+// True real-time two-way WebSocket sync via MQTT over WSS (broker.emqx.io)
+// Zero API keys, zero accounts, zero HTTP 429 rate limits, retained messages
+// so late-joining devices ALWAYS receive active orders and latest status updates.
+import mqtt from 'mqtt';
 
-export const SYNC_CHANNEL = 'salad-square-live-v2-cdm';
-const ORDERS_URL = `https://ntfy.sh/${SYNC_CHANNEL}-orders`;
-const UPDATES_URL = `https://ntfy.sh/${SYNC_CHANNEL}-updates`;
+export const SYNC_CHANNEL = 'saladsquare/cdm/v3';
+const BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
+
+let client = null;
+let listeners = new Set();
 
 function getBC(name) {
   try {
@@ -14,115 +17,86 @@ function getBC(name) {
   }
 }
 
+function getClient() {
+  if (client) return client;
+  const clientId = `ss_cust_${Math.random().toString(16).slice(2, 10)}`;
+  client = mqtt.connect(BROKER_URL, {
+    clientId,
+    clean: true,
+    reconnectPeriod: 2000,
+    connectTimeout: 8000,
+  });
+
+  client.on('connect', () => {
+    client.subscribe(`${SYNC_CHANNEL}/updates/#`, { qos: 1 });
+    client.subscribe(`${SYNC_CHANNEL}/messages/#`, { qos: 1 });
+  });
+
+  client.on('message', (topic, message) => {
+    try {
+      const data = JSON.parse(message.toString());
+      listeners.forEach((fn) => fn(data));
+    } catch {
+      // ignore malformed messages
+    }
+  });
+
+  return client;
+}
+
 export async function sendOrderToStore(order) {
   const payload = { type: 'NEW_ORDER', order };
-  const bc = getBC(`${SYNC_CHANNEL}-orders`);
+  const bc = getBC('ss-v3-orders');
   if (bc) {
     bc.postMessage(payload);
     bc.close();
   }
-  try {
-    const res = await fetch(ORDERS_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify(payload),
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
+  const c = getClient();
+  c.publish(`${SYNC_CHANNEL}/orders/${order.id}`, JSON.stringify(payload), { qos: 1, retain: true });
+  return true;
 }
 
 export async function sendCustomerMessage(orderId, customerName, message) {
+  const sentAt = new Date().toISOString();
   const payload = {
     type: 'CUSTOMER_MESSAGE',
     orderId,
     customerName,
     message,
-    sentAt: new Date().toISOString(),
+    sentAt,
   };
-  const bc = getBC(`${SYNC_CHANNEL}-orders`);
+  const bc = getBC('ss-v3-orders');
   if (bc) {
     bc.postMessage(payload);
     bc.close();
   }
-  try {
-    const res = await fetch(ORDERS_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify(payload),
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
-
-function parseNtfyLines(text, onMessage) {
-  if (!text) return;
-  const lines = text.split('\n');
-  for (const line of lines) {
-    if (!line.trim()) continue;
-    try {
-      const wrapper = JSON.parse(line);
-      if (wrapper?.event === 'message' && wrapper?.message) {
-        const data = JSON.parse(wrapper.message);
-        onMessage(data);
-      }
-    } catch {
-      // ignore non-JSON frames
-    }
-  }
+  const c = getClient();
+  c.publish(
+    `${SYNC_CHANNEL}/messages/${orderId}/${Date.now()}`,
+    JSON.stringify(payload),
+    { qos: 1, retain: true }
+  );
+  return true;
 }
 
 export function subscribeStoreUpdates(onUpdate) {
-  let active = true;
   const seen = new Set();
-
   const dispatch = (data) => {
-    if (!active || !data) return;
+    if (!data) return;
     const key = `${data.type}:${data.orderId}:${data.status || ''}:${data.sentAt || ''}`;
     if (seen.has(key)) return;
     seen.add(key);
     onUpdate(data);
   };
 
-  // 1. Same-browser instant sync
-  const bc = getBC(`${SYNC_CHANNEL}-updates`);
+  listeners.add(dispatch);
+  getClient();
+
+  const bc = getBC('ss-v3-updates');
   if (bc) bc.onmessage = (e) => dispatch(e.data);
 
-  // 2. HTTPS SSE live stream with since=all
-  let es = null;
-  if (typeof EventSource !== 'undefined') {
-    es = new EventSource(`${UPDATES_URL}/sse?since=all`);
-    es.onmessage = (evt) => {
-      try {
-        const wrapper = JSON.parse(evt.data);
-        if (wrapper?.event === 'message' && wrapper?.message) {
-          dispatch(JSON.parse(wrapper.message));
-        }
-      } catch {
-        // ignore keepalives
-      }
-    };
-  }
-
-  // 3. Reliable 3-second polling fallback (guarantees mobile Pixel wakes up with latest status)
-  const poll = async () => {
-    try {
-      const res = await fetch(`${UPDATES_URL}/json?poll=1&since=all`, { cache: 'no-store' });
-      if (res.ok) parseNtfyLines(await res.text(), dispatch);
-    } catch {
-      // ignore offline blips
-    }
-  };
-  poll();
-  const timer = setInterval(poll, 3000);
-
   return () => {
-    active = false;
-    clearInterval(timer);
-    if (es) es.close();
+    listeners.delete(dispatch);
     if (bc) bc.close();
   };
 }
