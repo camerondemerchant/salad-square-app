@@ -164,14 +164,14 @@ export default function MenuPage({ onAddToCart }) {
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        triggerAdd(salad);
+                        setCustomizeSalad(salad);
                       }}
                       className={`px-3 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 transition ${
                         added ? 'bg-[#DCE8D6] text-[#14472C]' : 'bg-[#1B5E3A] text-white'
                       }`}
                     >
                       {added ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
-                      {added ? 'Added' : 'Add'}
+                      {added ? 'Added' : 'Customize'}
                     </button>
                   </div>
                 </div>

@@ -1,13 +1,15 @@
-// True real-time two-way WebSocket sync via MQTT over WSS (broker.emqx.io)
-// Zero API keys, zero accounts, zero HTTP 429 rate limits, retained messages
-// so late-joining devices ALWAYS receive active orders and latest status updates.
+// Real-time two-way WebSocket sync via HiveMQ MQTT over WSS
+// Verified retain: true support, zero accounts, zero API keys, zero rate limits.
 import mqtt from 'mqtt';
 
-export const SYNC_CHANNEL = 'saladsquare/cdm/v3';
-const BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
+export const SYNC_CHANNEL = 'saladsquare/cdm/v4';
+const BROKER_URL = 'wss://broker.hivemq.com:8884/mqtt';
 
 let client = null;
 let listeners = new Set();
+let statusListeners = new Set();
+let syncReqListeners = new Set();
+let pendingQueue = [];
 
 function getBC(name) {
   try {
@@ -28,13 +30,31 @@ function getClient() {
   });
 
   client.on('connect', () => {
+    statusListeners.forEach((fn) => fn('live'));
     client.subscribe(`${SYNC_CHANNEL}/updates/#`, { qos: 1 });
     client.subscribe(`${SYNC_CHANNEL}/messages/#`, { qos: 1 });
+    client.subscribe(`${SYNC_CHANNEL}/sync`, { qos: 1 });
+
+    // Flush queued publishes
+    while (pendingQueue.length > 0) {
+      const { topic, body, retain } = pendingQueue.shift();
+      client.publish(topic, body, { qos: 1, retain });
+    }
   });
 
+  client.on('reconnect', () => statusListeners.forEach((fn) => fn('reconnecting')));
+  client.on('offline', () => statusListeners.forEach((fn) => fn('reconnecting')));
+  client.on('error', () => statusListeners.forEach((fn) => fn('reconnecting')));
+
   client.on('message', (topic, message) => {
+    const raw = message.toString();
+    if (!raw) return;
     try {
-      const data = JSON.parse(message.toString());
+      const data = JSON.parse(raw);
+      if (data?.type === 'SYNC_REQUEST') {
+        syncReqListeners.forEach((fn) => fn());
+        return;
+      }
       listeners.forEach((fn) => fn(data));
     } catch {
       // ignore malformed messages
@@ -44,19 +64,28 @@ function getClient() {
   return client;
 }
 
-export async function sendOrderToStore(order) {
+function publishSafe(topic, payload, retain = true) {
+  const body = JSON.stringify(payload);
+  const c = getClient();
+  if (c.connected) {
+    c.publish(topic, body, { qos: 1, retain });
+  } else {
+    pendingQueue.push({ topic, body, retain });
+  }
+}
+
+export function sendOrderToStore(order) {
   const payload = { type: 'NEW_ORDER', order };
-  const bc = getBC('ss-v3-orders');
+  const bc = getBC('ss-v4-orders');
   if (bc) {
     bc.postMessage(payload);
     bc.close();
   }
-  const c = getClient();
-  c.publish(`${SYNC_CHANNEL}/orders/${order.id}`, JSON.stringify(payload), { qos: 1, retain: true });
+  publishSafe(`${SYNC_CHANNEL}/orders/${order.id}`, payload, true);
   return true;
 }
 
-export async function sendCustomerMessage(orderId, customerName, message) {
+export function sendCustomerMessage(orderId, customerName, message) {
   const sentAt = new Date().toISOString();
   const payload = {
     type: 'CUSTOMER_MESSAGE',
@@ -65,21 +94,16 @@ export async function sendCustomerMessage(orderId, customerName, message) {
     message,
     sentAt,
   };
-  const bc = getBC('ss-v3-orders');
+  const bc = getBC('ss-v4-orders');
   if (bc) {
     bc.postMessage(payload);
     bc.close();
   }
-  const c = getClient();
-  c.publish(
-    `${SYNC_CHANNEL}/messages/${orderId}/${Date.now()}`,
-    JSON.stringify(payload),
-    { qos: 1, retain: true }
-  );
+  publishSafe(`${SYNC_CHANNEL}/messages/${orderId}/${Date.now()}`, payload, true);
   return true;
 }
 
-export function subscribeStoreUpdates(onUpdate) {
+export function subscribeStoreUpdates(onUpdate, onSyncRequest, onStatusChange) {
   const seen = new Set();
   const dispatch = (data) => {
     if (!data) return;
@@ -90,13 +114,19 @@ export function subscribeStoreUpdates(onUpdate) {
   };
 
   listeners.add(dispatch);
-  getClient();
+  if (onSyncRequest) syncReqListeners.add(onSyncRequest);
+  if (onStatusChange) statusListeners.add(onStatusChange);
 
-  const bc = getBC('ss-v3-updates');
+  const c = getClient();
+  if (c.connected && onStatusChange) onStatusChange('live');
+
+  const bc = getBC('ss-v4-updates');
   if (bc) bc.onmessage = (e) => dispatch(e.data);
 
   return () => {
     listeners.delete(dispatch);
+    if (onSyncRequest) syncReqListeners.delete(onSyncRequest);
+    if (onStatusChange) statusListeners.delete(onStatusChange);
     if (bc) bc.close();
   };
 }

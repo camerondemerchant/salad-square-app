@@ -336,7 +336,7 @@ export default function HomePage({
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      triggerAdd(item);
+                      setCustomizeSalad(item);
                     }}
                     className={`flex-1 text-[11px] font-bold py-1.5 px-2.5 rounded-full flex items-center justify-center gap-1 transition ${
                       added ? 'bg-[#DCE8D6] text-[#14472C]' : 'bg-[#1B5E3A] text-white hover:bg-[#14472C]'

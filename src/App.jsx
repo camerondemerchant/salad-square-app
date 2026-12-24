@@ -36,6 +36,7 @@ export default function App() {
   const [state, setState] = useState(loadState);
   const [activeTab, setActiveTab] = useState('home');
   const [showSettings, setShowSettings] = useState(false);
+  const [syncStatus, setSyncStatus] = useState('connecting');
 
   useEffect(() => {
     try {
@@ -45,29 +46,41 @@ export default function App() {
     }
   }, [state]);
 
-  // Listen live for status updates & store messages from Salad Square Management
+  // Listen live for status updates & store messages + re-sync active orders on request
   useEffect(() => {
-    const unsub = subscribeStoreUpdates((payload) => {
-      if (!payload?.orderId) return;
-      setState((prev) => ({
-        ...prev,
-        orders: prev.orders.map((ord) => {
-          if (ord.id !== payload.orderId) return ord;
-          if (payload.type === 'STATUS_UPDATE' && payload.status) {
-            return { ...ord, status: payload.status };
-          }
-          if (payload.type === 'STORE_MESSAGE' && payload.message) {
-            const exists = (ord.messages || []).some((m) => m.sentAt === payload.sentAt);
-            if (exists) return ord;
-            return {
-              ...ord,
-              messages: [...(ord.messages || []), { sender: 'store', text: payload.message, sentAt: payload.sentAt }],
-            };
-          }
-          return ord;
-        }),
-      }));
-    });
+    const unsub = subscribeStoreUpdates(
+      (payload) => {
+        if (!payload?.orderId) return;
+        setState((prev) => ({
+          ...prev,
+          orders: prev.orders.map((ord) => {
+            if (ord.id !== payload.orderId) return ord;
+            if (payload.type === 'STATUS_UPDATE' && payload.status) {
+              return { ...ord, status: payload.status };
+            }
+            if (payload.type === 'STORE_MESSAGE' && payload.message) {
+              const exists = (ord.messages || []).some((m) => m.sentAt === payload.sentAt);
+              if (exists) return ord;
+              return {
+                ...ord,
+                messages: [...(ord.messages || []), { sender: 'store', text: payload.message, sentAt: payload.sentAt }],
+              };
+            }
+            return ord;
+          }),
+        }));
+      },
+      () => {
+        // Management requested a sync — re-broadcast all active orders immediately!
+        setState((prev) => {
+          prev.orders
+            .filter((o) => (o.status || 'Received') !== 'Finished')
+            .forEach((o) => sendOrderToStore(o));
+          return prev;
+        });
+      },
+      setSyncStatus
+    );
     return unsub;
   }, []);
 
@@ -198,6 +211,7 @@ export default function App() {
               onMessageStore={messageStore}
               onReorder={reorder}
               onNavigate={setActiveTab}
+              syncStatus={syncStatus}
             />
           )}
           {activeTab === 'rewards' && (

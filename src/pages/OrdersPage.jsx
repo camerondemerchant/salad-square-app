@@ -16,6 +16,7 @@ export default function OrdersPage({
   onMessageStore,
   onReorder,
   onNavigate,
+  syncStatus,
 }) {
   const [fulfillment, setFulfillment] = useState(orderMode === 'business' ? 'business' : 'drive-thru');
   const [address, setAddress] = useState('');
@@ -124,8 +125,9 @@ export default function OrdersPage({
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#1B5E3A]">
               Active Order Status ({activeOrders.length})
             </h2>
-            <span className="text-[10px] font-bold text-[#1B5E3A] bg-[#DCE8D6] px-2 py-0.5 rounded-full">
-              Live Updates
+            <span className="text-[10px] font-bold text-[#1B5E3A] bg-[#DCE8D6] px-2 py-0.5 rounded-full flex items-center gap-1">
+              <span className={`w-1.5 h-1.5 rounded-full ${syncStatus === 'live' ? 'bg-green-600' : 'bg-amber-500'}`} />
+              {syncStatus === 'live' ? 'Live Sync' : 'Connecting…'}
             </span>
           </div>
           {activeOrders.map((ord) => {

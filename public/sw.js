@@ -1,4 +1,4 @@
-const CACHE_NAME = 'salad-square-v11';
+const CACHE_NAME = 'salad-square-v12';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
